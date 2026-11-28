@@ -40,5 +40,6 @@ one. The cost is up to three hours before a person hears of it.
 A retry can double-record if a consuming app's `on_payment_authorized` commits part way (the
 savepoint cannot undo a commit). PayPal commits only after the call, which is safe.
 
-Open: only System Manager can read Unrecorded Payment by default; a consuming app should grant its
-bursar role. MoMo raises no notification when its polling keeps failing.
+Only System Manager can read Unrecorded Payment by default. A consuming app names its staff roles in
+the `unrecorded_payment_roles` hook, and payments gives them read and write on migrate and on app
+install (2026-11-27). Open: MoMo raises no notification when its polling keeps failing.

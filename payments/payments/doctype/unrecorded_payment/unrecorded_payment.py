@@ -147,3 +147,20 @@ def retry_unrecorded_payments():
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error(title=f"Unrecorded Payment {name} could not be retried")
+
+
+def grant_roles(*args):
+	"""Give the roles that consuming apps name in `unrecorded_payment_roles` read and
+	write, so their staff are told about Needs Attention and can Retry or Mark
+	Resolved (decisions/001). A role that does not exist yet is granted on the next
+	migrate."""
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role in set(frappe.get_hooks("unrecorded_payment_roles")):
+		if not frappe.db.exists("Role", role):
+			continue
+		if not frappe.db.exists(
+			"Custom DocPerm", {"parent": "Unrecorded Payment", "role": role, "permlevel": 0}
+		):
+			add_permission("Unrecorded Payment", role, 0)
+			update_permission_property("Unrecorded Payment", role, 0, "write", 1)

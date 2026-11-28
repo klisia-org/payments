@@ -126,6 +126,10 @@ FAILED_EVENTS = (
 	"PAYMENT_CHARGEBACK_REQUESTED",
 )
 WEBHOOK_EVENTS = ("PAYMENT_CREATED", *PAID_EVENTS, "PAYMENT_OVERDUE", *FAILED_EVENTS)
+# A renewal charge the payer has not paid: the subscription goes on, the cycle is missed
+MISSED_RENEWAL_EVENTS = ("PAYMENT_OVERDUE", "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED")
+# Renewals logged for a subscription carry its id too; neither is the request the payer started
+RENEWAL_LOGS = ("Subscription Notification", "Subscription Failure")
 
 # Asaas rejects a callback.successUrl longer than this
 MAX_CALLBACK_URL_LENGTH = 255
@@ -546,7 +550,7 @@ def is_valid_cpf_cnpj(digits: str) -> bool:
 	return True
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- verified by the webhook token
 def webhook():
 	"""Receive payment events from Asaas.
 
@@ -569,6 +573,9 @@ def webhook():
 
 	if event in PAID_EVENTS:
 		return handle_payment_paid(integration_request, payment)
+
+	if event in MISSED_RENEWAL_EVENTS and is_renewal(integration_request, payment):
+		return notify_subscription_failure(integration_request, event, payment)
 
 	if event in FAILED_EVENTS:
 		return handle_payment_failed(integration_request, event, payment)
@@ -609,9 +616,7 @@ def get_integration_request(payment):
 			filters={
 				"integration_request_service": "Asaas",
 				"data": ["like", f'%"{field}": "{value}"%'],
-				# the renewals logged for a subscription carry its id too, and
-				# the newest of them is not the request the payer started
-				"request_description": ["!=", "Subscription Notification"],
+				"request_description": ["not in", RENEWAL_LOGS],
 			},
 			pluck="name",
 			order_by="creation desc",
@@ -690,18 +695,9 @@ def notify_subscription_renewal(integration_request, payment):
 	card is approved, PAYMENT_RECEIVED when the money is credited - so a charge
 	already logged only has its settlement brought up to date.
 	"""
-	existing = frappe.get_all(
-		"Integration Request",
-		filters={
-			"integration_request_service": "Asaas",
-			"request_description": "Subscription Notification",
-			"data": ["like", f'%"asaas_payment_id": "{payment.get("id")}"%'],
-		},
-		pluck="name",
-		limit=1,
-	)
+	existing = renewal_log("Subscription Notification", payment)
 	if existing:
-		record_asaas_settlement(frappe.get_doc("Integration Request", existing[0]), payment)
+		record_asaas_settlement(frappe.get_doc("Integration Request", existing), payment)
 		return
 
 	renewal = create_request_log(
@@ -721,3 +717,53 @@ def notify_subscription_renewal(integration_request, payment):
 	record_asaas_settlement(renewal, payment)
 
 	call_hook_method("handle_subscription_notification", doctype="Integration Request", docname=renewal.name)
+
+
+def is_renewal(integration_request, payment):
+	"""A charge the subscription generated after its first one completed the request."""
+	if not payment.get("subscription") or integration_request.status != "Completed":
+		return False
+	data = json.loads(integration_request.data or "{}")
+	return data.get("asaas_payment_id") != payment.get("id")
+
+
+def renewal_log(kind, payment):
+	return frappe.db.get_value(
+		"Integration Request",
+		{
+			"integration_request_service": "Asaas",
+			"request_description": kind,
+			"data": ["like", f'%"asaas_payment_id": "{payment.get("id")}"%'],
+		},
+		"name",
+	)
+
+
+def notify_subscription_failure(integration_request, event, payment):
+	"""Log a missed renewal once per charge and tell the consuming app
+	(`handle_subscription_failure`). Asaas may report the same charge refused and
+	then overdue; only the first counts. Paying it later arrives as a renewal."""
+	if renewal_log("Subscription Failure", payment):
+		return {"status": "already handled"}
+
+	failure = create_request_log(
+		{
+			"payment_gateway": "Asaas",
+			"asaas_subscription_id": payment.get("subscription"),
+			"asaas_payment_id": payment.get("id"),
+			"original_request": integration_request.name,
+			"event": event,
+			"amount": payment.get("value"),
+			"due_date": payment.get("dueDate"),
+			"invoice_url": payment.get("invoiceUrl"),
+		},
+		service_name="Asaas",
+		error=event,
+		request_description="Subscription Failure",
+		reference_doctype=integration_request.reference_doctype,
+		reference_docname=integration_request.reference_docname,
+		is_remote_request=1,
+		status="Failed",
+	)
+	call_hook_method("handle_subscription_failure", doctype="Integration Request", docname=failure.name)
+	return {"status": "Failed"}

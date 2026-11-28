@@ -1014,6 +1014,100 @@ class IntegrationTestTheWebhook(AsaasIntegrationTestCase):
 			)
 		)
 
+	# --- a missed renewal --------------------------------------------
+
+	def subscribed(self):
+		return self.make_request(
+			status="Completed",
+			ids={"asaas_subscription_id": "sub_1", "asaas_payment_id": "pay_1"},
+			subscription_details={"cycle": "MONTHLY"},
+		)
+
+	def missed(self, event="PAYMENT_OVERDUE", id="pay_4"):
+		return {
+			"event": event,
+			"payment": {
+				"id": id,
+				"subscription": "sub_1",
+				"value": 50,
+				"dueDate": "2026-12-01",
+				"invoiceUrl": "https://www.asaas.com/i/pay_4",
+			},
+		}
+
+	def failures(self, request):
+		return frappe.get_all(
+			"Integration Request",
+			filters={
+				"request_description": "Subscription Failure",
+				"data": ["like", f'%"original_request": "{request.name}"%'],
+			},
+			fields=["name", "status", "reference_docname", "data"],
+		)
+
+	def test_an_overdue_renewal_is_logged_once_and_the_consuming_app_told(self):
+		request = self.subscribed()
+		told = []
+
+		with patch(
+			"payments.payment_gateways.doctype.asaas_settings.asaas_settings.call_hook_method",
+			lambda hook, **kw: told.append((hook, kw["docname"])),
+		):
+			self.assertEqual(self.call(self.missed()), {"status": "Failed"})
+			# a card refused and then overdue is still one missed cycle
+			self.assertEqual(
+				self.call(self.missed("PAYMENT_CREDIT_CARD_CAPTURE_REFUSED")), {"status": "already handled"}
+			)
+
+		failures = self.failures(request)
+		self.assertEqual(len(failures), 1)
+		self.assertEqual(failures[0].status, "Failed")
+		self.assertEqual(failures[0].reference_docname, self.reference.name)
+		self.assertEqual(json.loads(failures[0].data)["invoice_url"], "https://www.asaas.com/i/pay_4")
+		self.assertEqual(told, [("handle_subscription_failure", failures[0].name)])
+		request.reload()
+		self.assertEqual(request.status, "Completed")
+
+	def test_paying_a_missed_renewal_later_is_a_renewal(self):
+		request = self.subscribed()
+		with patch("payments.payment_gateways.doctype.asaas_settings.asaas_settings.call_hook_method"):
+			self.call(self.missed())
+			self.call(self.paid(id="pay_4", subscription="sub_1"))
+
+		renewals = frappe.get_all(
+			"Integration Request",
+			filters={
+				"request_description": "Subscription Notification",
+				"data": ["like", f'%"original_request": "{request.name}"%'],
+			},
+		)
+		self.assertEqual(len(renewals), 1)
+		# and a later renewal still finds the request the payer started
+		with patch("payments.payment_gateways.doctype.asaas_settings.asaas_settings.call_hook_method"):
+			self.call(self.paid(id="pay_5", subscription="sub_1"))
+		self.assertEqual(
+			len(
+				frappe.get_all(
+					"Integration Request",
+					filters={
+						"request_description": "Subscription Notification",
+						"data": ["like", f'%"original_request": "{request.name}"%'],
+					},
+				)
+			),
+			2,
+		)
+
+	def test_the_first_charge_overdue_is_not_a_missed_renewal(self):
+		request = self.make_request(
+			status="Queued",
+			ids={"asaas_subscription_id": "sub_1"},
+			subscription_details={"cycle": "MONTHLY"},
+		)
+
+		self.assertEqual(self.call(self.missed(id="pay_1")), {"status": "ignored"})
+		self.assertFalse(self.failures(request))
+
 
 class IntegrationTestTheSettlement(AsaasIntegrationTestCase):
 	"""What Asaas reports about a paid charge is kept for payout reconciliation.

@@ -70,6 +70,9 @@ website_route_rules = [
 
 before_install = "payments.utils.before_install"
 after_install = "payments.utils.make_custom_fields"
+after_migrate = "payments.payments.doctype.unrecorded_payment.unrecorded_payment.grant_roles"
+# Another app installed later may name roles in unrecorded_payment_roles
+after_app_install = "payments.payments.doctype.unrecorded_payment.unrecorded_payment.grant_roles"
 
 # Uninstallation
 # ------------

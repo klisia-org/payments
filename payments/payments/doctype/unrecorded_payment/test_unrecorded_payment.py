@@ -168,3 +168,46 @@ class IntegrationTestRetrying(RecordingTestCase):
 		unrecorded.reload()
 		self.assertEqual(unrecorded.status, "Resolved")
 		self.assertEqual(unrecorded.resolved_by, "Administrator")
+
+
+class TestGrantRoles(IntegrationTestCase):
+	def test_named_role_can_read_and_write(self):
+		from payments.payments.doctype.unrecorded_payment.unrecorded_payment import (
+			get_users_who_can_read,
+			grant_roles,
+		)
+
+		role = "_Test Unrecorded Payment Role"
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert()
+		original = frappe.get_hooks
+
+		def hooks(name, *args, **kwargs):
+			if name == "unrecorded_payment_roles":
+				return [role, "_Test Role That Does Not Exist"]
+			return original(name, *args, **kwargs)
+
+		with patch("frappe.get_hooks", hooks):
+			grant_roles()
+			grant_roles()  # a second migrate adds nothing
+
+		rows = frappe.get_all(
+			"Custom DocPerm",
+			filters={"parent": "Unrecorded Payment", "role": role},
+			fields=["read", "write"],
+		)
+		self.assertEqual(rows, [{"read": 1, "write": 1}])
+		# Copying the standard rows kept System Manager
+		self.assertTrue(
+			frappe.db.exists("Custom DocPerm", {"parent": "Unrecorded Payment", "role": "System Manager"})
+		)
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "_test_unrecorded@example.com",
+				"first_name": "U",
+				"send_welcome_email": 0,
+			}
+		).insert()
+		user.add_roles(role)
+		self.assertIn(user.name, get_users_who_can_read())
