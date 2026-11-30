@@ -1,5 +1,6 @@
 # Copyright (c) 2026, Frappe Technologies and Contributors
 # License: MIT. See LICENSE
+import json
 from unittest.mock import MagicMock, patch
 
 import frappe
@@ -39,12 +40,15 @@ class TestPaymentWebForm(IntegrationTestCase):
 		with patch("frappe.utils.global_search.update_global_search"):
 			doc = accept(
 				web_form=web_form.name,
-				data={
-					"doctype": "ToDo",
-					"subject": subject,
-					"description": "Must be saved only as the configured Event",
-					"starts_on": "2030-01-01 10:00:00",
-				},
+				# A JSON string, as the browser posts it (this Frappe's accept json.loads it).
+				data=json.dumps(
+					{
+						"doctype": "ToDo",
+						"subject": subject,
+						"description": "Must be saved only as the configured Event",
+						"starts_on": "2030-01-01 10:00:00",
+					}
+				),
 			)
 
 		self.assertEqual(doc.doctype, "Event")
