@@ -75,6 +75,7 @@ from frappe.integrations.utils import (
 	make_post_request,
 )
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import (
 	add_days,
 	call_hook_method,
@@ -87,6 +88,7 @@ from frappe.utils import (
 )
 
 from payments.utils import create_payment_gateway
+from payments.utils.rate_limits import GATEWAY_LIMIT
 from payments.utils.recording import record_payment
 from payments.utils.settlement import record_settlement
 
@@ -551,6 +553,7 @@ def is_valid_cpf_cnpj(digits: str) -> bool:
 
 
 @frappe.whitelist(allow_guest=True)  # nosemgrep -- verified by the webhook token
+@rate_limit(**GATEWAY_LIMIT)
 def webhook():
 	"""Receive payment events from Asaas.
 

@@ -12,7 +12,7 @@
 	{% if not payment_message %}
 		<div>
 			<a
-			   href='{{ frappe.form_dict.redirect_to or "/" }}'
+			   href="{{ redirect_to | e }}"
 			   class='btn btn-primary btn-sm'>
 				{{ _("Continue") }}
 			</a>
@@ -24,9 +24,10 @@
 </style>
 <script>
 	frappe.ready(function() {
-		if('{{ frappe.form_dict.redirect_to or "" }}'){
+		var redirect_to = {{ redirect_to | tojson }};
+		if ({{ auto_redirect | tojson }}) {
 			setTimeout(function(){
-				window.location.href = '{{ frappe.form_dict.redirect_to }}';
+				window.location.href = redirect_to;
 			}, 4000);
 		}
 	})

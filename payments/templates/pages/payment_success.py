@@ -3,10 +3,13 @@
 
 import frappe
 
+from payments.utils.redirect import result_page_context
+
 no_cache = True
 
 
 def get_context(context):
+	result_page_context(context)
 	doc = frappe.get_doc(frappe.local.form_dict.doctype, frappe.local.form_dict.docname)
 
 	context.payment_message = ""

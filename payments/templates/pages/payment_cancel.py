@@ -3,8 +3,13 @@
 
 import frappe
 
+from payments.utils.redirect import result_page_context
+
+no_cache = True
+
 
 def get_context(context):
+	result_page_context(context)
 	token = frappe.local.form_dict.token
 
 	if token:

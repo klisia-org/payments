@@ -7,9 +7,14 @@ import hmac
 import json
 
 import frappe
+from frappe.rate_limiter import rate_limit
+from frappe.utils.password import get_decrypted_password
+
+from payments.utils.rate_limits import GATEWAY_LIMIT
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**GATEWAY_LIMIT)
 def webhooks():
 	r = frappe.request
 	if not r:
@@ -72,15 +77,11 @@ def authenticate_signature(r):
 def get_webhook_keys():
 	def _get_webhook_keys():
 		webhook_keys = [
-			d.webhooks_secret
-			for d in frappe.get_all(
-				"GoCardless Settings",
-				fields=["webhooks_secret"],
-			)
-			if d.webhooks_secret
+			get_decrypted_password("GoCardless Settings", name, "webhooks_secret", raise_exception=False)
+			for name in frappe.get_all("GoCardless Settings", pluck="name")
 		]
 
-		return webhook_keys
+		return [key for key in webhook_keys if key]
 
 	return frappe.cache().get_value("gocardless_webhooks_secret", _get_webhook_keys)
 

@@ -74,9 +74,11 @@ from frappe.integrations.utils import (
 	make_post_request,
 )
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import call_hook_method, cint, flt, get_timestamp, get_url
 
 from payments.utils import create_payment_gateway
+from payments.utils.rate_limits import GATEWAY_LIMIT, PAYER_LIMIT
 from payments.utils.recording import record_payment
 
 
@@ -386,6 +388,8 @@ class RazorpaySettings(Document):
 					),
 					data=payment_options,
 				)
+				# Bind the order to its request: the checkout result must name this order.
+				integration_request.db_set("request_id", order.get("id"), update_modified=False)
 				order["integration_request"] = integration_request.name
 				return order  # Order returned to be consumed by razorpay.js
 			except Exception:
@@ -617,13 +621,61 @@ def capture_payment(is_sandbox=False, sanbox_response=None):
 			frappe.log_error(doc.error, f"{doc.name} Failed")
 
 
-@frappe.whitelist(allow_guest=True)
-def get_api_key():
+def _open_order_request(integration_request):
+	"""The Integration Request of a Razorpay order the checkout is still working on."""
+	request = frappe.db.get_value(
+		"Integration Request",
+		integration_request,
+		["name", "integration_request_service", "status"],
+		as_dict=True,
+	)
+	if not request or request.integration_request_service != "Razorpay" or request.status != "Queued":
+		frappe.throw(_("Not a Razorpay order awaiting payment"), exc=frappe.PermissionError)
+	return frappe.get_doc("Integration Request", request.name)
+
+
+def _expected_order_id(integration):
+	"""The Razorpay order this request was created for, if it is known."""
+	data = json.loads(integration.data or "{}")
+	for candidate in (integration.request_id, data.get("order_id")):
+		if str(candidate or "").startswith("order_"):
+			return candidate
+	return None
+
+
+def verify_checkout_signature(controller, data, params):
+	"""Razorpay Checkout signs `order_id|payment_id` with the key secret.
+
+	Refuses when the signature is missing or wrong, and when the order it signs is
+	not the one this Integration Request was created for.
+	"""
+	order_id = params.get("razorpay_order_id")
+	payment_id = params.get("razorpay_payment_id")
+	signature = params.get("razorpay_signature")
+	if not (order_id and payment_id and signature):
+		frappe.throw(_("Razorpay Signature Verification Failed"), exc=frappe.PermissionError)
+
+	secret = controller.get_settings(data).api_secret
+	if not secret:
+		frappe.throw(_("Set an API Secret in Razorpay Settings to accept payments"))
+
+	controller.verify_signature(f"{order_id}|{payment_id}", str(signature), secret)
+
+
+# The checkout JS runs for buyers without a site account, so these stay guest
+# endpoints; each one is tied to an open Razorpay order and the success path is
+# authenticated on Razorpay's signature before it writes anything.
+@frappe.whitelist(allow_guest=True)  # nosemgrep
+@rate_limit(**PAYER_LIMIT)
+def get_api_key(integration_request):
+	"""The public key id for the checkout of an order that is awaiting payment."""
+	_open_order_request(integration_request)
 	controller = frappe.get_doc("Razorpay Settings")
 	return controller.api_key
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def get_order(doctype, docname):
 	# Order returned to be consumed by razorpay.js
 	doc = frappe.get_doc(doctype, docname)
@@ -635,7 +687,8 @@ def get_order(doctype, docname):
 		frappe.throw(_("Could not create Razorpay order. Please contact Administrator"))
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
+@rate_limit(**PAYER_LIMIT)
 def order_payment_success(integration_request, params):
 	"""Called by razorpay.js on order payment success, the params
 	contains razorpay_payment_id, razorpay_order_id, razorpay_signature
@@ -645,15 +698,22 @@ def order_payment_success(integration_request, params):
 	        integration_request (string): Name for integration request doc
 	        params (string): Params to be updated for integration request.
 	"""
-	params = json.loads(params)
-	integration = frappe.get_doc("Integration Request", integration_request)
+	params = json.loads(params) if isinstance(params, str) else dict(params)
+	integration = _open_order_request(integration_request)
+	data = json.loads(integration.data)
+	controller = frappe.get_doc("Razorpay Settings")
 
-	# Update integration request
-	integration.update_status(params, integration.status)
+	expected_order_id = _expected_order_id(integration)
+	if not expected_order_id or params.get("razorpay_order_id") != expected_order_id:
+		frappe.throw(_("Razorpay Signature Verification Failed"), exc=frappe.PermissionError)
+	verify_checkout_signature(controller, data, params)
+
+	# Update integration request with what Razorpay signed, nothing else
+	signed = {key: params[key] for key in ("razorpay_order_id", "razorpay_payment_id", "razorpay_signature")}
+	integration.update_status(signed, integration.status)
 	integration.reload()
 
 	data = json.loads(integration.data)
-	controller = frappe.get_doc("Razorpay Settings")
 
 	# Update payment and integration data for payment controller object
 	controller.integration_request = integration
@@ -663,7 +723,8 @@ def order_payment_success(integration_request, params):
 	controller.authorize_payment()
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
+@rate_limit(**PAYER_LIMIT)
 def order_payment_failure(integration_request, params):
 	"""Called by razorpay.js on failure
 
@@ -671,10 +732,19 @@ def order_payment_failure(integration_request, params):
 	        integration_request (TYPE): Description
 	        params (TYPE): error data to be updated
 	"""
-	frappe.log_error(params, "Razorpay Payment Failure")
-	params = json.loads(params)
-	integration = frappe.get_doc("Integration Request", integration_request)
-	integration.update_status(params, integration.status)
+	params = json.loads(params) if isinstance(params, str) else dict(params)
+	integration = _open_order_request(integration_request)
+	# Only the error Razorpay reported goes to the log: the rest of the payload names the payer.
+	error = params.get("error") or {}
+	error = error if isinstance(error, dict) else {"description": error}
+	frappe.log_error(
+		f"Integration Request: {integration.name}\n"
+		f"Error code: {error.get('code')}\n"
+		f"Reason: {error.get('reason')}\n"
+		f"Description: {error.get('description')}",
+		"Razorpay Payment Failure",
+	)
+	integration.update_status({"error": params.get("error")}, integration.status)
 
 
 def convert_rupee_to_paisa(**kwargs):
@@ -684,7 +754,8 @@ def convert_rupee_to_paisa(**kwargs):
 	frappe.conf.converted_rupee_to_paisa = True
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**GATEWAY_LIMIT)
 def razorpay_subscription_callback():
 	try:
 		data = frappe.local.form_dict

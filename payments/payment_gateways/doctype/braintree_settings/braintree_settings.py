@@ -9,9 +9,11 @@ import frappe
 from frappe import _
 from frappe.integrations.utils import create_request_log
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import call_hook_method, get_url, getdate
 
 from payments.utils import create_payment_gateway
+from payments.utils.rate_limits import GATEWAY_LIMIT
 from payments.utils.recording import record_payment
 from payments.utils.settlement import record_settlement
 
@@ -316,6 +318,7 @@ def record_braintree_sale(integration_request, transaction):
 # Braintree calls this unauthenticated; it verifies the signature with the
 # account's keys before it reads or writes anything.
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
+@rate_limit(**GATEWAY_LIMIT)
 def webhook(gateway: str | None = None):
 	"""Receive webhook notifications from Braintree.
 

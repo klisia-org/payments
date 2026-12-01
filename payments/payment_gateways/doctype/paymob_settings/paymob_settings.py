@@ -8,12 +8,14 @@ import frappe
 from frappe import _
 from frappe.integrations.utils import create_request_log, make_get_request, make_post_request
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import get_datetime, now_datetime
 
 from payments.payment_gateways.paymob.accept_api import AcceptAPI
 from payments.payment_gateways.paymob.hmac_validator import HMACValidator
 from payments.payment_gateways.paymob.paymob_urls import PaymobUrls
 from payments.payment_gateways.paymob.response_codes import SUCCESS
+from payments.utils.rate_limits import GATEWAY_LIMIT
 from payments.utils.recording import record_payment
 
 
@@ -156,7 +158,8 @@ class PaymobSettings(Document):
 			frappe.throw(_("Could not create Paymob order"))
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**GATEWAY_LIMIT)
 def callback():
 	try:
 		incoming_hmac = frappe.request.args.get("hmac") or frappe.request.form.get("hmac")

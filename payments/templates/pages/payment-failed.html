@@ -9,7 +9,7 @@
 			{{ _("Payment Failed") }}</span>
 	</div>
 	<p>{{ _("Your payment has failed.") }}</p>
-	<div><a href='{{ frappe.form_dict.redirect_to or "/" }}' class='btn btn-primary btn-sm'>
+	<div><a href="{{ redirect_to | e }}" class='btn btn-primary btn-sm'>
 		{{ _("Continue") }}</a></div>
 </div>
 <style>

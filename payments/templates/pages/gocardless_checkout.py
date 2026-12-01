@@ -5,12 +5,14 @@ import json
 
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
 from frappe.utils import flt, get_url
 
 from payments.payment_gateways.doctype.gocardless_settings.gocardless_settings import (
 	get_gateway_controller,
 	gocardless_initialization,
 )
+from payments.utils.rate_limits import PAYER_LIMIT
 
 no_cache = 1
 
@@ -49,7 +51,8 @@ def get_context(context):
 		raise frappe.Redirect
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def check_mandate(data, reference_doctype, reference_docname):
 	data = json.loads(data)
 

@@ -114,7 +114,7 @@
     <img src="/assets/payments/images/mtn-logo.png" alt="MTN MoMo" class="momo-logo"
          onerror="this.style.display='none'">
     <h2 class="momo-title">MTN Mobile Money</h2>
-    <p class="momo-subtitle">{{ title or "Complete Your Payment" }}</p>
+    <p class="momo-subtitle">{{ (title or "Complete Your Payment") | e }}</p>
     <div class="momo-amount">{{ currency }} {{ "{:,.0f}".format(amount | float) }}</div>
 
     <hr>

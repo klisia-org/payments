@@ -5,12 +5,14 @@ import json
 
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
 from frappe.utils import flt, fmt_money
 
 from payments.payment_gateways.doctype.asaas_settings.asaas_settings import (
 	get_payer_tax_id,
 	mask_cpf_cnpj,
 )
+from payments.utils.rate_limits import PAYER_LIMIT
 from payments.utils.utils import validate_integration_request
 
 no_cache = 1
@@ -58,7 +60,8 @@ def get_context(context):
 		raise frappe.Redirect
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def make_payment(token, cpf_cnpj=None, payer_name=None, payer_phone=None):
 	# a blank cpf_cnpj means "the one on file", looked up again server-side
 	validate_integration_request(token)

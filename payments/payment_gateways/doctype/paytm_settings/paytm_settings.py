@@ -9,6 +9,7 @@ import requests
 from frappe import _
 from frappe.integrations.utils import create_request_log
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import (
 	call_hook_method,
 	cint,
@@ -21,6 +22,7 @@ from frappe.utils.password import get_decrypted_password
 from paytmchecksum import generateSignature, verifySignature
 
 from payments.utils import create_payment_gateway
+from payments.utils.rate_limits import GATEWAY_LIMIT
 from payments.utils.recording import record_payment
 
 
@@ -105,7 +107,8 @@ def get_paytm_params(payment_details, order_id, paytm_config):
 	return paytm_params
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**GATEWAY_LIMIT)
 def verify_transaction(**paytm_params):
 	"""Verify checksum for received data in the callback and then verify the transaction"""
 	paytm_config = get_paytm_config()
@@ -127,7 +130,15 @@ def verify_transaction(**paytm_params):
 			http_status_code=401,
 			indicator_color="red",
 		)
-		frappe.log_error("Order unsuccessful. Failed Response:" + cstr(paytm_params), "Paytm Payment Failed")
+		# Only the order and Paytm's verdict go to the log: the other fields name the payer.
+		frappe.log_error(
+			"Order unsuccessful.\n"
+			f"Order: {paytm_params.get('ORDERID')}\n"
+			f"Response code: {paytm_params.get('RESPCODE')}\n"
+			f"Response message: {paytm_params.get('RESPMSG')}\n"
+			f"Checksum valid: {is_valid_checksum}",
+			"Paytm Payment Failed",
+		)
 
 
 def verify_transaction_status(paytm_config, order_id):

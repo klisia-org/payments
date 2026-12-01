@@ -1,14 +1,18 @@
 """
 MomoConnector — MTN Mobile Money Collection API client.
-Updated with debug logging for payload and API response.
+
+Nothing that names the payer (MSISDN, payload, MTN's response body) is written
+to the Error Log; a failed request is logged by reference id and MTN's error code.
 """
 
 import base64
-import json  # Added json for formatting logs
 import uuid
 
-import frappe  # Added frappe for logging
+import frappe
 import requests
+
+# Seconds to wait on MTN; a callback handler must not hang on it.
+TIMEOUT = 30
 
 
 class MomoConnector:
@@ -43,7 +47,7 @@ class MomoConnector:
 			"Ocp-Apim-Subscription-Key": self.subscription_key,
 		}
 
-		response = requests.post(url, headers=headers)
+		response = requests.post(url, headers=headers, timeout=TIMEOUT)
 		response.raise_for_status()
 
 		self.access_token = response.json()["access_token"]
@@ -86,24 +90,28 @@ class MomoConnector:
 			"payeeNote": payee_note,
 		}
 
-		# ── LOG THE OUTGOING PAYLOAD ──
-		frappe.log_error(
-			title="MTN Outgoing Payload", message=json.dumps({"url": url, "payload": payload}, indent=4)
-		)
-
-		response = requests.post(url, headers=headers, json=payload)
-
-		# ── LOG THE API RESPONSE ON FAILURE ──
-		if response.status_code != 202:
-			frappe.log_error(
-				title="MTN API Rejection Detail",
-				message=f"Status Code: {response.status_code}\nResponse Body: {response.text}\nSent Payload: {json.dumps(payload)}",
-			)
+		response = requests.post(url, headers=headers, json=payload, timeout=TIMEOUT)
 
 		if response.status_code == 202:
 			return {"referenceId": reference_id, "status": "PENDING"}
 
+		frappe.log_error(
+			title="MTN API Rejection",
+			message=f"Reference: {reference_id}\nStatus Code: {response.status_code}\n{self._error_summary(response)}",
+		)
+
 		response.raise_for_status()
+
+	@staticmethod
+	def _error_summary(response):
+		"""MTN's error code and message, never its body: the body echoes the payer."""
+		try:
+			body = response.json()
+		except ValueError:
+			return "Error: (response body is not JSON)"
+		if not isinstance(body, dict):
+			return "Error: (unexpected response shape)"
+		return f"Error code: {body.get('code')}\nError message: {body.get('message')}"
 
 	def get_transaction_status(self, reference_id):
 		url = f"{self.base_url}/collection/v1_0/requesttopay/{reference_id}"
@@ -113,6 +121,6 @@ class MomoConnector:
 			"Ocp-Apim-Subscription-Key": self.subscription_key,
 		}
 
-		response = requests.get(url, headers=headers)
+		response = requests.get(url, headers=headers, timeout=TIMEOUT)
 		response.raise_for_status()
 		return response.json()

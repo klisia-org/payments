@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 from frappe.integrations.utils import create_request_log
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import call_hook_method, fmt_money, get_request_site_address
 
 from payments.payment_gateways.doctype.mpesa_settings.mpesa_connector import MpesaConnector
@@ -17,6 +18,7 @@ from payments.payment_gateways.doctype.mpesa_settings.mpesa_custom_fields import
 	create_custom_pos_fields,
 )
 from payments.utils import erpnext_app_import_guard
+from payments.utils.rate_limits import GATEWAY_LIMIT
 from payments.utils.recording import record_payment
 
 
@@ -160,7 +162,8 @@ def sanitize_mobile_number(number):
 	return "254" + str(number).lstrip("0")
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**GATEWAY_LIMIT)
 def verify_transaction(**kwargs):
 	"""Verify the transaction result received via callback from stk."""
 	transaction_response = frappe._dict(kwargs["Body"]["stkCallback"])
@@ -303,7 +306,8 @@ def get_account_balance(request_payload, callback_token):
 		frappe.throw(_("Please check your configuration and try again"), title=_("Error"))
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**GATEWAY_LIMIT)
 def process_balance_info(**kwargs):
 	"""Process and store account balance information received via callback from the account balance API call."""
 	account_balance_response = frappe._dict(kwargs["Result"])

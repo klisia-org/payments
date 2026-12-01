@@ -3,7 +3,10 @@
 
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
 from frappe.utils import call_hook_method
+
+from payments.utils.rate_limits import GATEWAY_LIMIT
 
 SUPPORTED_WEBHOOK_EVENTS = {"refund.processed", "refund.failed"}
 
@@ -52,6 +55,7 @@ def process_webhook(raw_body: bytes, signature: str, event_id: str = "") -> str 
 # Razorpay is not a logged-in user, so this cannot be anything but a guest
 # endpoint. It authenticates on the HMAC signature before it writes anything.
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
+@rate_limit(**GATEWAY_LIMIT)
 def razorpay_webhook():
 	"""Answer 200 to anything Razorpay should not resend.
 

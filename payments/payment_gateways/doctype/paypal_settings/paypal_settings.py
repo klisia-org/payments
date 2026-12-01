@@ -70,10 +70,12 @@ import frappe
 from frappe import _
 from frappe.integrations.utils import create_request_log, make_post_request
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import call_hook_method, cint, get_datetime, get_url
 from frappe.utils.data import get_system_timezone
 
 from payments.utils import create_payment_gateway
+from payments.utils.rate_limits import GATEWAY_LIMIT, PAYER_LIMIT
 from payments.utils.recording import record_payment
 
 api_path = "/api/method/payments.payment_gateways.doctype.paypal_settings.paypal_settings"
@@ -264,7 +266,8 @@ def setup_redirect(data, redirect_url, custom_redirect_to=None, redirect=True):
 		frappe.local.response["location"] = get_url(redirect_url)
 
 
-@frappe.whitelist(allow_guest=True, xss_safe=True)
+@frappe.whitelist(allow_guest=True, xss_safe=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def get_express_checkout_details(token):
 	try:
 		doc = frappe.get_doc("PayPal Settings")
@@ -302,7 +305,8 @@ def get_express_checkout_details(token):
 		frappe.log_error(frappe.get_traceback())
 
 
-@frappe.whitelist(allow_guest=True, xss_safe=True)
+@frappe.whitelist(allow_guest=True, xss_safe=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def confirm_payment(token):
 	try:
 		custom_redirect_to = None
@@ -349,7 +353,8 @@ def confirm_payment(token):
 		frappe.log_error(frappe.get_traceback())
 
 
-@frappe.whitelist(allow_guest=True, xss_safe=True)
+@frappe.whitelist(allow_guest=True, xss_safe=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def create_recurring_profile(token, payerid):
 	try:
 		custom_redirect_to = None
@@ -453,7 +458,8 @@ def manage_recurring_payment_profile_status(profile_id, action, args, url):
 		frappe.throw(_("Failed while amending subscription"))
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**GATEWAY_LIMIT)
 def ipn_handler():
 	try:
 		data = frappe.local.form_dict

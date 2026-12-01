@@ -4,6 +4,7 @@ import json
 
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, fmt_money
 
 from payments.payment_gateways.doctype.stripe_settings.stripe_settings import (
@@ -11,6 +12,7 @@ from payments.payment_gateways.doctype.stripe_settings.stripe_settings import (
 	to_minor_units,
 )
 from payments.utils import payment_page
+from payments.utils.rate_limits import PAYER_LIMIT
 
 no_cache = 1
 
@@ -88,6 +90,7 @@ def get_header_image(doc, gateway_controller):
 
 # Guest checkout: buyers pay without a site account.
 @frappe.whitelist(allow_guest=True)  # nosemgrep
+@rate_limit(**PAYER_LIMIT)
 def make_payment(
 	payment_method_id: str,
 	data: str | dict,
@@ -119,7 +122,8 @@ def is_a_subscription(reference_doctype, reference_docname):
 	return frappe.db.get_value(reference_doctype, reference_docname, "is_a_subscription")
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def confirm_payment(integration_request):
 	"""After the payer completes 3-D Secure, settle what make_payment started."""
 	request = frappe.get_doc("Integration Request", integration_request)

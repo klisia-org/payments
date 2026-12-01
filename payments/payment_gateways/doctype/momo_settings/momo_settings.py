@@ -4,9 +4,11 @@ import frappe
 from frappe import _
 from frappe.integrations.utils import create_request_log
 from frappe.model.document import Document
-from frappe.utils import call_hook_method, get_url
+from frappe.rate_limiter import rate_limit
+from frappe.utils import call_hook_method, flt, get_url
 
 from payments.payment_gateways.doctype.momo_settings.momo_connector import MomoConnector
+from payments.utils.rate_limits import GATEWAY_LIMIT, PAYER_LIMIT
 
 
 class MoMoSettings(Document):
@@ -47,9 +49,14 @@ class MoMoSettings(Document):
 		kwargs.setdefault("payment_request_name", kwargs.get("order_id", ""))
 		return get_url(f"momo_checkout?{urlencode(kwargs)}")
 
-	@frappe.whitelist(allow_guest=True)
+	@frappe.whitelist()
 	def request_for_payment(self, **kwargs):
-		"""Unified entry point for POS, Webshop, and Desk."""
+		"""Unified entry point for POS, Webshop, and Desk.
+
+		Guests pay through the checkout page (`initiate_webshop_payment` /
+		`initiate_pr_payment`); this sends a request-to-pay to any phone for any
+		amount, so it needs a session.
+		"""
 		args = frappe._dict(kwargs)
 
 		# 1. IDENTIFY THE SENDER (Handles multiple possible keys from POS/Desk)
@@ -111,7 +118,7 @@ class MoMoSettings(Document):
 
 
 @frappe.whitelist()
-def finalize_webshop_order(token, reference_id):
+def finalize_webshop_order(token: str, reference_id: str):
 	"""
 	Called after polling confirms MTN payment is Completed.
 	Flow: SO (To Deliver) -> PR (Paid) -> PE (against SO)
@@ -121,13 +128,16 @@ def finalize_webshop_order(token, reference_id):
 
 	raw = frappe.cache().get_value(f"momo_pending_{token}")
 	if not raw:
-		frappe.log_error(f"Token: {token}\nRef: {reference_id}", "MoMo Finalize: Token Missing")
+		frappe.log_error(f"Ref: {reference_id}", "MoMo Finalize: Token Missing")
 		return {"error": "Session expired. Contact support with ref: " + reference_id}
 
 	cart_data = json.loads(raw)  # plain dict — NOT frappe._dict
-	pr_name = cart_data.get("payment_request")
+	pr_name = cart_data.get("payment_request") or cart_data.get("payment_request_name")
 	paid_amount = float(cart_data.get("grand_total") or 0)
 	quotation = cart_data.get("quotation_name")
+
+	if not _payment_confirmed(reference_id, pr_name):
+		return {"error": "Payment not confirmed by MTN for ref: " + reference_id}
 
 	# DUPLICATE GUARD: only skip if SO already has a submitted PE
 	existing_so = frappe.db.get_value("Sales Order", {"po_no": quotation, "docstatus": 1}, "name")
@@ -409,7 +419,7 @@ def initiate_pr_payment(payment_request_name, phone):
 
 
 @frappe.whitelist()
-def finalize_pr_payment(payment_request_name, reference_id):
+def finalize_pr_payment(payment_request_name: str, reference_id: str):
 	"""
 	Finalize an MTN-confirmed Payment Request:
 	  1. Mark Integration Request as Completed.
@@ -426,10 +436,10 @@ def finalize_pr_payment(payment_request_name, reference_id):
 	if not frappe.db.exists("Payment Request", payment_request_name):
 		return {"error": f"Payment Request {payment_request_name} not found."}
 
-	try:
-		if frappe.db.exists("Integration Request", reference_id):
-			frappe.db.set_value("Integration Request", reference_id, "status", "Completed")
+	if not _payment_confirmed(reference_id, payment_request_name):
+		return {"error": "Payment not confirmed by MTN. Please wait and try again."}
 
+	try:
 		pr = frappe.get_doc("Payment Request", payment_request_name)
 
 		if pr.status == "Paid":
@@ -485,7 +495,97 @@ def _pr_success_redirect(pr):
 	return "/payment-success"
 
 
-@frappe.whitelist(allow_guest=True)
+def _momo_settings_for(integration_request):
+	"""The MoMo Settings whose credentials sent this request-to-pay, or None."""
+	data = frappe.parse_json(integration_request.data or "{}") or {}
+	gateway = data.get("payment_gateway") or ""
+	if integration_request.reference_doctype == "Payment Request" and integration_request.reference_docname:
+		gateway = (
+			frappe.db.get_value("Payment Request", integration_request.reference_docname, "payment_gateway")
+			or gateway
+		)
+	bare = gateway[len("MoMo-") :] if gateway.startswith("MoMo-") else gateway
+	if bare and frappe.db.exists("MoMo Settings", bare):
+		return frappe.get_doc("MoMo Settings", bare)
+
+	names = frappe.get_all("MoMo Settings", pluck="name", limit=2)
+	if len(names) == 1:
+		return frappe.get_doc("MoMo Settings", names[0])
+	return None
+
+
+def _mtn_status(integration_request):
+	"""MTN's own record of the transaction, or None when it cannot be fetched.
+
+	MTN callbacks carry no signature, so nothing a caller posts about a payment is
+	believed; the status is re-read from MTN before any state changes. Only the
+	reference id goes to the Error Log: MTN's answer names the payer.
+	"""
+	settings = _momo_settings_for(integration_request)
+	if not settings:
+		frappe.log_error(
+			message=f"Reference: {integration_request.name}", title="MoMo: no MoMo Settings for this request"
+		)
+		return None
+	try:
+		response = settings._get_connector().get_transaction_status(integration_request.name)
+	except Exception:
+		frappe.log_error(
+			message=f"Reference: {integration_request.name}\n\n{frappe.get_traceback()}",
+			title="MoMo: transaction status query failed",
+		)
+		return None
+	return response if isinstance(response, dict) else None
+
+
+def _matches_request(integration_request, mtn_response):
+	"""MTN reports SUCCESSFUL for the amount and currency we asked it to collect."""
+	if mtn_response.get("status") != "SUCCESSFUL":
+		return False
+	data = frappe.parse_json(integration_request.data or "{}") or {}
+	requested_amount = data.get("request_amount") or data.get("amount")
+	requested_currency = data.get("currency")
+	if not requested_amount or not requested_currency:
+		return False
+	try:
+		amounts_match = flt(mtn_response.get("amount")) == flt(requested_amount)
+	except (TypeError, ValueError):
+		return False
+	return (
+		amounts_match and str(mtn_response.get("currency") or "").upper() == str(requested_currency).upper()
+	)
+
+
+def _payment_confirmed(reference_id, payment_request_name):
+	"""Whether `reference_id` is a confirmed MTN payment for this Payment Request.
+
+	Trusts an Integration Request already Completed by a verified path; otherwise
+	asks MTN now and records the answer. Never trusts the caller.
+	"""
+	if not (reference_id and payment_request_name and frappe.db.exists("Integration Request", reference_id)):
+		return False
+	integration_request = frappe.get_doc("Integration Request", reference_id)
+	if integration_request.integration_request_service != "MoMo":
+		return False
+	if (integration_request.reference_doctype, integration_request.reference_docname) != (
+		"Payment Request",
+		payment_request_name,
+	):
+		return False
+	if integration_request.status == "Completed":
+		return True
+
+	mtn_response = _mtn_status(integration_request)
+	if not mtn_response or not _matches_request(integration_request, mtn_response):
+		return False
+	integration_request.handle_success(mtn_response)
+	return True
+
+
+# MTN calls back with a PUT and cannot sign it, so this stays a guest endpoint;
+# it treats the body as a hint and re-reads the transaction from MTN.
+@frappe.whitelist(allow_guest=True, methods=["POST", "PUT"])  # nosemgrep
+@rate_limit(**GATEWAY_LIMIT)
 def verify_transaction(**kwargs):
 	"""Unified Webhook Handler for all MTN MoMo Callbacks."""
 	data = frappe._dict(kwargs)
@@ -495,15 +595,26 @@ def verify_transaction(**kwargs):
 		return {"status": "error", "message": "Reference not found"}
 
 	integration_request = frappe.get_doc("Integration Request", ref_id)
+	if integration_request.integration_request_service != "MoMo":
+		return {"status": "error", "message": "Reference not found"}
 
-	if data.get("status") == "SUCCESSFUL":
+	mtn_response = _mtn_status(integration_request)
+	if not mtn_response:
+		return {"status": "error", "message": "Could not verify transaction with MTN"}
+
+	if mtn_response.get("status") == "SUCCESSFUL":
+		if not _matches_request(integration_request, mtn_response):
+			frappe.log_error(
+				message=f"Reference: {ref_id}", title="MoMo Callback: amount or currency mismatch"
+			)
+			return {"status": "error", "message": "Transaction does not match the request"}
+
 		original_user = frappe.session.user
 		try:
 			frappe.set_user("Administrator")
-			integration_request.handle_success(data)
-			integration_request.db_set("status", "Completed")
+			integration_request.handle_success(mtn_response)
 
-			momo_id = data.get("financialTransactionId") or "Confirmed"
+			momo_id = mtn_response.get("financialTransactionId") or "Confirmed"
 
 			if integration_request.reference_doctype == "Sales Invoice":
 				frappe.db.set_value(
@@ -518,12 +629,16 @@ def verify_transaction(**kwargs):
 
 			frappe.db.commit()
 		except Exception:
-			frappe.log_error(frappe.get_traceback(), "MoMo Callback Processing Error")
+			frappe.log_error(
+				message=f"Reference: {ref_id}\n\n{frappe.get_traceback()}",
+				title="MoMo Callback Processing Error",
+			)
 		finally:
 			frappe.set_user(original_user)
-	else:
-		integration_request.handle_failure(data)
-		_record_mtn_failure(ref_id, data)
+	elif mtn_response.get("status") == "FAILED":
+		integration_request.handle_failure(mtn_response)
+		_record_mtn_failure(ref_id, mtn_response)
+	# PENDING: MTN has not decided yet; the poll or a later callback settles it.
 
 	return {"status": "processed"}
 
@@ -550,8 +665,8 @@ def _record_mtn_failure(reference_id, mtn_response):
 		frappe.log_error(frappe.get_traceback(), "MoMo: failed to record MTN failure reason")
 
 
-@frappe.whitelist(allow_guest=True)
-def request_for_payment_by_gateway(gateway_name, **kwargs):
+@frappe.whitelist()
+def request_for_payment_by_gateway(gateway_name: str, **kwargs):
 	return frappe.get_doc("MoMo Settings", gateway_name).request_for_payment(**kwargs)
 
 
@@ -563,7 +678,8 @@ def create_mode_of_payment(gateway, payment_type="General"):
 		mo_pay.insert(ignore_permissions=True)
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True)  # nosemgrep -- reviewed guest endpoint (093)
+@rate_limit(**PAYER_LIMIT)
 def get_integration_request_status(reference_id):
 	if not frappe.db.exists("Integration Request", reference_id):
 		return {"status": "Not Found"}
@@ -714,8 +830,7 @@ def initiate_webshop_payment(token, gateway_name, phone):
 
 
 @frappe.whitelist()
-@frappe.whitelist()
-def poll_webshop_transaction(reference_id, gateway_name=None):
+def poll_webshop_transaction(reference_id: str, gateway_name: str | None = None):
 	"""
 	Active poll: checks DB first, then asks MTN directly if still pending.
 	Returns {"status": "SUCCESSFUL" | "FAILED" | "PENDING" | "TIMEOUT"}
@@ -757,6 +872,11 @@ def poll_webshop_transaction(reference_id, gateway_name=None):
 		mtn_status = (mtn_resp or {}).get("status", "PENDING")
 
 		if mtn_status == "SUCCESSFUL":
+			if not _matches_request(frappe.get_doc("Integration Request", reference_id), mtn_resp):
+				frappe.log_error(
+					message=f"Reference: {reference_id}", title="MoMo Poll: amount or currency mismatch"
+				)
+				return {"status": "PENDING"}
 			# Update DB so callback isn't needed
 			frappe.db.set_value(
 				"Integration Request",

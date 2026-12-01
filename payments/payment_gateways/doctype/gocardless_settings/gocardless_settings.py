@@ -23,7 +23,10 @@ class GoCardlessSettings(Document):
 	def initialize_client(self):
 		self.environment = self.get_environment()
 		try:
-			self.client = gocardless_pro.Client(access_token=self.access_token, environment=self.environment)
+			self.client = gocardless_pro.Client(
+				access_token=self.get_password("access_token", raise_exception=False),
+				environment=self.environment,
+			)
 			return self.client
 		except Exception as e:
 			frappe.throw(e)

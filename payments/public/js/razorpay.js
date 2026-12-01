@@ -62,8 +62,8 @@ frappe.require("https://checkout.razorpay.com/v1/checkout.js").then(() => {
 
 		init() {
 			frappe.run_serially([
-				() => this.get_key(),
 				() => this.make_order(),
+				() => this.get_key(),
 				() => this.prepare_options(),
 				() => this.setup_handler(),
 				() => this.show(),
@@ -83,7 +83,8 @@ frappe.require("https://checkout.razorpay.com/v1/checkout.js").then(() => {
 			return new Promise((resolve) => {
 				frappe
 					.call(
-						"payments.payment_gateways.doctype.razorpay_settings.razorpay_settings.get_api_key"
+						"payments.payment_gateways.doctype.razorpay_settings.razorpay_settings.get_api_key",
+						{ integration_request: this.order.integration_request }
 					)
 					.then((res) => {
 						this.key = res.message;
