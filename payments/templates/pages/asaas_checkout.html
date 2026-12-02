@@ -11,9 +11,9 @@
 {%- block page_content -%}
 <div class="asaas-checkout">
 	<div class="asaas-summary">
-		<div class="asaas-title">{{ title }}</div>
+		<div class="asaas-title">{{ title | e }}</div>
 		<div class="asaas-amount">
-			{{ formatted_amount }}
+			{{ formatted_amount | e }}
 			{% if is_subscription %}<span class="asaas-recurring">{{ _("recurring") }}</span>{% endif %}
 		</div>
 	</div>
@@ -25,14 +25,14 @@
 
 		<div class="form-group">
 			<label for="payer-name">{{ _("Full Name") }}</label>
-			<input type="text" class="form-control" id="payer-name" value="{{ payer_name or '' }}" required>
+			<input type="text" class="form-control" id="payer-name" value="{{ (payer_name or '') | e }}" required>
 		</div>
 
 		{% if cpf_cnpj_on_file %}
 		<div class="form-group" id="cpf-cnpj-on-file">
 			<label>{{ _("CPF / CNPJ") }}</label>
 			<div>
-				{{ cpf_cnpj_on_file }}
+				{{ cpf_cnpj_on_file | e }}
 				<a href="#" class="small" id="use-another-cpf-cnpj">{{ _("Use a different CPF / CNPJ") }}</a>
 			</div>
 		</div>

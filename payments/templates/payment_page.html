@@ -34,7 +34,7 @@
 	</main>
 	<script type="application/json" id="payment-boot">{{ payment_boot | tojson }}</script>
 	<script src="/assets/payments/js/payment_page.js"></script>
-	<script src="{{ gateway_script }}"></script>
-	<script src="{{ page_script }}"></script>
+	<script src="{{ gateway_script | e }}"></script>
+	<script src="{{ page_script | e }}"></script>
 </body>
 </html>

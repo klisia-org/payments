@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import frappe
+from frappe.integrations.doctype.integration_request.integration_request import IntegrationRequest
 from frappe.integrations.utils import create_request_log
 from frappe.tests import IntegrationTestCase
 
@@ -150,3 +151,100 @@ class TestMoMoCallback(IntegrationTestCase):
 		)
 		self.assertNotIn(request_for_payment_by_gateway, frappe.guest_methods)
 		self.assertNotIn(momo_settings.MoMoSettings.request_for_payment, frappe.guest_methods)
+
+	def test_the_callback_runs_as_the_caller_and_posts_as_the_system_only(self):
+		"""Only the Payment Entry posting is lifted out of Guest (ERPNext has no flag)."""
+		frappe.db.set_value(
+			"Integration Request",
+			self.reference_id,
+			{"reference_doctype": "Payment Request", "reference_docname": "PR-TEST"},
+		)
+		self.connector.get_transaction_status.return_value = mtn("SUCCESSFUL")
+		seen = {}
+		original_handle_success = IntegrationRequest.handle_success
+
+		def handle_success(doc, response):
+			seen["handle_success"] = frappe.session.user
+			return original_handle_success(doc, response)
+
+		def finalize(payment_request_name, reference_id):
+			seen["finalize"] = (frappe.session.user, payment_request_name, reference_id)
+
+		frappe.set_user("Guest")
+		try:
+			with (
+				patch.object(IntegrationRequest, "handle_success", handle_success),
+				patch(f"{MODULE}.finalize_pr_payment", side_effect=finalize),
+			):
+				result = self.callback()
+			after = frappe.session.user
+		finally:
+			frappe.set_user("Administrator")
+
+		self.assertEqual(result["status"], "processed")
+		self.assertEqual(seen["handle_success"], "Guest")
+		self.assertEqual(seen["finalize"], ("Administrator", "PR-TEST", self.reference_id))
+		self.assertEqual(after, "Guest")
+		self.assertEqual(self.request().status, "Completed")
+
+
+class TestSalesInvoiceRelink(IntegrationTestCase):
+	"""on_sales_invoice_submit moves a MoMo Payment Entry's reference from the SO to the SI."""
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def test_the_relinked_reference_row_is_written(self):
+		pe_name = f"PE-TEST-{uuid.uuid4().hex[:8]}"
+		invoice = SimpleNamespace(
+			name="SI-TEST-1",
+			grand_total=150.0,
+			get=lambda field: [SimpleNamespace(sales_order="SO-TEST-1", get=lambda f: "SO-TEST-1")],
+		)
+		pe_ref = frappe._dict(parent=pe_name, allocated_amount=100.0)
+		real_get_value = frappe.db.get_value
+
+		def get_value(doctype, filters=None, fieldname="name", *args, **kwargs):
+			if doctype == "Payment Entry Reference":
+				return pe_ref
+			if doctype == "Payment Entry":
+				return 1
+			return real_get_value(doctype, filters, fieldname, *args, **kwargs)
+
+		with (
+			patch.object(frappe.db, "get_value", side_effect=get_value),
+			patch.object(frappe.db, "set_value") as set_value,
+			patch.object(frappe.db, "commit"),
+		):
+			momo_settings.on_sales_invoice_submit(invoice)
+
+		rows = frappe.get_all(
+			"Payment Entry Reference",
+			filters={"parent": pe_name},
+			fields=[
+				"parenttype",
+				"parentfield",
+				"reference_doctype",
+				"reference_name",
+				"allocated_amount",
+				"total_amount",
+				"outstanding_amount",
+			],
+		)
+		self.assertEqual(
+			rows,
+			[
+				{
+					"parenttype": "Payment Entry",
+					"parentfield": "references",
+					"reference_doctype": "Sales Invoice",
+					"reference_name": "SI-TEST-1",
+					"allocated_amount": 100.0,
+					"total_amount": 150.0,
+					"outstanding_amount": 150.0,
+				}
+			],
+		)
+		set_value.assert_called_once_with(
+			"Sales Invoice", "SI-TEST-1", {"outstanding_amount": 50.0, "status": "Partly Paid"}
+		)

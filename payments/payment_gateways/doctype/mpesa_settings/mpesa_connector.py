@@ -4,6 +4,9 @@ import datetime
 import requests
 from requests.auth import HTTPBasicAuth
 
+# Seconds to wait for Safaricom before giving up, as the MoMo connector does.
+TIMEOUT = 30
+
 
 class MpesaConnector:
 	def __init__(
@@ -33,7 +36,7 @@ class MpesaConnector:
 		"""
 		authenticate_uri = "/oauth/v1/generate?grant_type=client_credentials"
 		authenticate_url = f"{self.base_url}{authenticate_uri}"
-		r = requests.get(authenticate_url, auth=HTTPBasicAuth(self.app_key, self.app_secret))
+		r = requests.get(authenticate_url, auth=HTTPBasicAuth(self.app_key, self.app_secret), timeout=TIMEOUT)
 		self.authentication_token = r.json()["access_token"]
 		return r.json()["access_token"]
 
@@ -81,7 +84,7 @@ class MpesaConnector:
 			"Content-Type": "application/json",
 		}
 		saf_url = "{}{}".format(self.base_url, "/mpesa/accountbalance/v1/query")
-		r = requests.post(saf_url, headers=headers, json=payload)
+		r = requests.post(saf_url, headers=headers, json=payload, timeout=TIMEOUT)
 		return r.json()
 
 	def stk_push(
@@ -141,5 +144,5 @@ class MpesaConnector:
 		}
 
 		saf_url = "{}{}".format(self.base_url, "/mpesa/stkpush/v1/processrequest")
-		r = requests.post(saf_url, headers=headers, json=payload)
+		r = requests.post(saf_url, headers=headers, json=payload, timeout=TIMEOUT)
 		return r.json()

@@ -115,7 +115,7 @@
          onerror="this.style.display='none'">
     <h2 class="momo-title">MTN Mobile Money</h2>
     <p class="momo-subtitle">{{ (title or "Complete Your Payment") | e }}</p>
-    <div class="momo-amount">{{ currency }} {{ "{:,.0f}".format(amount | float) }}</div>
+    <div class="momo-amount">{{ currency | e }} {{ "{:,.0f}".format(amount | float) }}</div>
 
     <hr>
 
@@ -146,7 +146,7 @@
       <p class="input-hint">The MTN number that will receive the payment prompt.</p>
 
       <button id="pay_btn" class="btn-pay">
-        Pay {{ currency }} {{ "{:,.0f}".format(amount | float) }}
+        Pay {{ currency | e }} {{ "{:,.0f}".format(amount | float) }}
       </button>
     </div>
 

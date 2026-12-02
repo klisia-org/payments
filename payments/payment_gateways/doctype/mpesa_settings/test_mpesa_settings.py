@@ -26,6 +26,8 @@ from payments.tests.utils import PaymentsTestSuite
 @patch("payments.payment_gateways.doctype.mpesa_settings.mpesa_settings.generate_stk_push")
 class TestMpesaSettings(PaymentsTestSuite):
 	def setUp(self):
+		# the callbacks are rate-limited per client IP, which a test request has none of
+		self.enterContext(patch.object(frappe.local, "request_ip", "127.0.0.1", create=True))
 		self.enterContext(self.change_settings("Global Defaults", {"default_company": "Wind Power LLC"}))
 		self.enterContext(self.change_settings("POS Settings", {"invoice_type": "POS Invoice"}))
 

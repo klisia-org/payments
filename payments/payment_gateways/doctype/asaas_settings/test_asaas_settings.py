@@ -127,10 +127,13 @@ def asaas_calls_back(payload, token=WEBHOOK_TOKEN):
 	headers = {"asaas-access-token": token} if token is not None else {}
 	environ = EnvironBuilder(method="POST", json=payload, headers=headers).get_environ()
 	frappe.local.request = Request(environ)
+	# the webhook is rate-limited per client IP, which a test request has none of
+	frappe.local.request_ip = "127.0.0.1"
 	try:
 		yield
 	finally:
 		delattr(frappe.local, "request")
+		delattr(frappe.local, "request_ip")
 
 
 PAYER_TAX_ID_HOOK = f"{__name__}.answer_payer_tax_id"

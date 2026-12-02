@@ -151,7 +151,9 @@ def verify_transaction_status(paytm_config, order_id):
 	post_data = json.dumps(paytm_params)
 	url = paytm_config.transaction_status_url
 
-	response = requests.post(url, data=post_data, headers={"Content-type": "application/json"}).json()
+	response = requests.post(
+		url, data=post_data, headers={"Content-type": "application/json"}, timeout=30
+	).json()
 	finalize_request(order_id, response)
 
 

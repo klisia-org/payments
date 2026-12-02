@@ -153,6 +153,10 @@ def finalize_webshop_order(token: str, reference_id: str):
 			frappe.cache().delete_value(f"momo_pending_{token}")
 			return {"sales_order": existing_so}
 
+	# The payer cannot pass Payment Entry validation themselves: ERPNext's
+	# party.check_account_permission (Payment Entry.validate) has no flag to skip
+	# it, so the MTN-confirmed posting runs as the system, as ERPNext's own
+	# PaymentRequest.set_as_paid does with run_as_administrator.
 	original_user = frappe.session.user
 	try:
 		frappe.set_user("Administrator")
@@ -609,9 +613,8 @@ def verify_transaction(**kwargs):
 			)
 			return {"status": "error", "message": "Transaction does not match the request"}
 
-		original_user = frappe.session.user
 		try:
-			frappe.set_user("Administrator")
+			# db_set / db.set_value: no permission check, so these run as the caller.
 			integration_request.handle_success(mtn_response)
 
 			momo_id = mtn_response.get("financialTransactionId") or "Confirmed"
@@ -625,7 +628,7 @@ def verify_transaction(**kwargs):
 
 			if integration_request.reference_doctype == "Payment Request":
 				# Reuse the same finalizer the polling path uses; idempotent if already Paid.
-				finalize_pr_payment(integration_request.reference_docname, ref_id)
+				_finalize_pr_payment_as_system(integration_request.reference_docname, ref_id)
 
 			frappe.db.commit()
 		except Exception:
@@ -633,14 +636,32 @@ def verify_transaction(**kwargs):
 				message=f"Reference: {ref_id}\n\n{frappe.get_traceback()}",
 				title="MoMo Callback Processing Error",
 			)
-		finally:
-			frappe.set_user(original_user)
 	elif mtn_response.get("status") == "FAILED":
 		integration_request.handle_failure(mtn_response)
 		_record_mtn_failure(ref_id, mtn_response)
 	# PENDING: MTN has not decided yet; the poll or a later callback settles it.
 
 	return {"status": "processed"}
+
+
+def _finalize_pr_payment_as_system(payment_request_name, reference_id):
+	"""Post an MTN-confirmed Payment Request's Payment Entry from the guest callback.
+
+	The callback runs as Guest. ERPNext's PaymentRequest.create_payment_entry
+	goes through payment_entry.get_payment_entry, which calls
+	frappe.has_permission("Payment Entry", "create", throw=True) and
+	check_permission() on the reference, and party.check_account_permission
+	on the receivable account; none of these has a flag to skip. ERPNext's own
+	PaymentRequest.set_as_paid wraps the same posting in run_as_administrator
+	for the same reason. The amount and currency were re-read from MTN and
+	matched before this runs, so the posting is the system's, not the caller's.
+	"""
+	original_user = frappe.session.user
+	frappe.set_user("Administrator")
+	try:
+		return finalize_pr_payment(payment_request_name, reference_id)
+	finally:
+		frappe.set_user(original_user)
 
 
 def _record_mtn_failure(reference_id, mtn_response):
@@ -948,24 +969,28 @@ def on_sales_invoice_submit(doc, method=None):
 			)
 
 			# Insert SI reference row directly
-			frappe.db.sql(
-				"""
-                INSERT INTO `tabPayment Entry Reference`
-                    (name, parent, parenttype, parentfield,
-                     reference_doctype, reference_name,
-                     allocated_amount, total_amount, outstanding_amount)
-                VALUES (%s, %s, 'Payment Entry', 'references',
-                        'Sales Invoice', %s, %s, %s, %s)
-            """,
-				(
-					frappe.generate_hash(length=10),
-					pe_name,
-					doc.name,
-					paid_amount,
-					doc.grand_total,
-					doc.grand_total,
-				),
-			)
+			reference = frappe.qb.DocType("Payment Entry Reference")
+			frappe.qb.into(reference).columns(
+				reference.name,
+				reference.parent,
+				reference.parenttype,
+				reference.parentfield,
+				reference.reference_doctype,
+				reference.reference_name,
+				reference.allocated_amount,
+				reference.total_amount,
+				reference.outstanding_amount,
+			).insert(
+				frappe.generate_hash(length=10),
+				pe_name,
+				"Payment Entry",
+				"references",
+				"Sales Invoice",
+				doc.name,
+				paid_amount,
+				doc.grand_total,
+				doc.grand_total,
+			).run()
 
 			# Force SI to Paid
 			outstanding = max(0.0, float(doc.grand_total) - paid_amount)

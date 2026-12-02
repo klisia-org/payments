@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "generated_at": "2026-11-22T14:26:07Z",
+  "generated_at": "2026-12-02T13:52:33Z",
   "metrics": {
     "./payments/__init__.py": {
       "CONFIDENCE.HIGH": 0,
@@ -63,7 +63,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 33,
+      "loc": 35,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -89,7 +89,33 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 112,
+      "loc": 60,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
+    "./payments/patches/__init__.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 0,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
+    "./payments/patches/encrypt_gocardless_secrets.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 21,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -141,7 +167,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 492,
+      "loc": 575,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -167,7 +193,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 263,
+      "loc": 351,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -219,7 +245,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 172,
+      "loc": 175,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -245,20 +271,20 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 22,
+      "loc": 24,
       "nosec": 0,
       "skipped_tests": 0
     },
     "./payments/payment_gateways/doctype/momo_settings/momo_connector.py": {
       "CONFIDENCE.HIGH": 0,
-      "CONFIDENCE.LOW": 3,
+      "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 3,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 98,
+      "loc": 100,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -271,7 +297,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 641,
+      "loc": 807,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -290,14 +316,14 @@
     },
     "./payments/payment_gateways/doctype/mpesa_settings/mpesa_connector.py": {
       "CONFIDENCE.HIGH": 0,
-      "CONFIDENCE.LOW": 3,
+      "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 3,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 130,
+      "loc": 131,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -323,7 +349,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 319,
+      "loc": 323,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -349,7 +375,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 216,
+      "loc": 219,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -375,7 +401,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 379,
+      "loc": 385,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -394,14 +420,14 @@
     },
     "./payments/payment_gateways/doctype/paytm_settings/paytm_settings.py": {
       "CONFIDENCE.HIGH": 0,
-      "CONFIDENCE.LOW": 1,
+      "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 1,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 135,
+      "loc": 147,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -427,7 +453,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 589,
+      "loc": 645,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -440,7 +466,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 76,
+      "loc": 79,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -499,15 +525,15 @@
     "./payments/payment_gateways/paymob/constants.py": {
       "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
-      "CONFIDENCE.MEDIUM": 1,
+      "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 1,
+      "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
       "loc": 4,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "./payments/payment_gateways/paymob/hmac_validator.py": {
       "CONFIDENCE.HIGH": 0,
@@ -635,7 +661,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 118,
+      "loc": 132,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -674,7 +700,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 56,
+      "loc": 59,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -687,7 +713,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 56,
+      "loc": 59,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -700,7 +726,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 73,
+      "loc": 76,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -713,22 +739,22 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 78,
+      "loc": 81,
       "nosec": 0,
       "skipped_tests": 0
     },
     "./payments/templates/pages/momo_checkout.py": {
       "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
-      "CONFIDENCE.MEDIUM": 1,
+      "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 1,
+      "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 57,
+      "loc": 61,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "./payments/templates/pages/payment_cancel.py": {
       "CONFIDENCE.HIGH": 0,
@@ -739,7 +765,20 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 6,
+      "loc": 9,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
+    "./payments/templates/pages/payment_failed.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 4,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -752,7 +791,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 7,
+      "loc": 9,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -778,7 +817,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 91,
+      "loc": 94,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -791,7 +830,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 103,
+      "loc": 107,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -834,6 +873,19 @@
       "nosec": 0,
       "skipped_tests": 0
     },
+    "./payments/utils/rate_limits.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 6,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
     "./payments/utils/recording.py": {
       "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
@@ -847,6 +899,32 @@
       "nosec": 0,
       "skipped_tests": 0
     },
+    "./payments/utils/redirect.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 30,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
+    "./payments/utils/settlement.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 53,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
     "./payments/utils/utils.py": {
       "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
@@ -856,215 +934,23 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 185,
+      "loc": 188,
       "nosec": 0,
       "skipped_tests": 0
     },
     "_totals": {
       "CONFIDENCE.HIGH": 0,
-      "CONFIDENCE.LOW": 7,
-      "CONFIDENCE.MEDIUM": 2,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 2,
-      "SEVERITY.MEDIUM": 7,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 5589,
+      "loc": 6127,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 2
     }
   },
-  "results": [
-    {
-      "code": "47 \n48         response = requests.post(url, headers=headers)\n49         response.raise_for_status()\n",
-      "col_offset": 19,
-      "end_col_offset": 54,
-      "filename": "./payments/payment_gateways/doctype/momo_settings/momo_connector.py",
-      "issue_confidence": "LOW",
-      "issue_cwe": {
-        "id": 400,
-        "link": "https://cwe.mitre.org/data/definitions/400.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Call to requests without timeout",
-      "line_number": 48,
-      "line_range": [
-        48
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b113_request_without_timeout.html",
-      "test_id": "B113",
-      "test_name": "request_without_timeout"
-    },
-    {
-      "code": "96 \n97         response = requests.post(url, headers=headers, json=payload)\n98 \n",
-      "col_offset": 19,
-      "end_col_offset": 68,
-      "filename": "./payments/payment_gateways/doctype/momo_settings/momo_connector.py",
-      "issue_confidence": "LOW",
-      "issue_cwe": {
-        "id": 400,
-        "link": "https://cwe.mitre.org/data/definitions/400.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Call to requests without timeout",
-      "line_number": 97,
-      "line_range": [
-        97
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b113_request_without_timeout.html",
-      "test_id": "B113",
-      "test_name": "request_without_timeout"
-    },
-    {
-      "code": "118 \n119         response = requests.get(url, headers=headers)\n120         response.raise_for_status()\n",
-      "col_offset": 19,
-      "end_col_offset": 53,
-      "filename": "./payments/payment_gateways/doctype/momo_settings/momo_connector.py",
-      "issue_confidence": "LOW",
-      "issue_cwe": {
-        "id": 400,
-        "link": "https://cwe.mitre.org/data/definitions/400.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Call to requests without timeout",
-      "line_number": 119,
-      "line_range": [
-        119
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b113_request_without_timeout.html",
-      "test_id": "B113",
-      "test_name": "request_without_timeout"
-    },
-    {
-      "code": "35 \t\tauthenticate_url = f\"{self.base_url}{authenticate_uri}\"\n36 \t\tr = requests.get(authenticate_url, auth=HTTPBasicAuth(self.app_key, self.app_secret))\n37 \t\tself.authentication_token = r.json()[\"access_token\"]\n",
-      "col_offset": 6,
-      "end_col_offset": 87,
-      "filename": "./payments/payment_gateways/doctype/mpesa_settings/mpesa_connector.py",
-      "issue_confidence": "LOW",
-      "issue_cwe": {
-        "id": 400,
-        "link": "https://cwe.mitre.org/data/definitions/400.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Call to requests without timeout",
-      "line_number": 36,
-      "line_range": [
-        36
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b113_request_without_timeout.html",
-      "test_id": "B113",
-      "test_name": "request_without_timeout"
-    },
-    {
-      "code": "83 \t\tsaf_url = \"{}{}\".format(self.base_url, \"/mpesa/accountbalance/v1/query\")\n84 \t\tr = requests.post(saf_url, headers=headers, json=payload)\n85 \t\treturn r.json()\n",
-      "col_offset": 6,
-      "end_col_offset": 59,
-      "filename": "./payments/payment_gateways/doctype/mpesa_settings/mpesa_connector.py",
-      "issue_confidence": "LOW",
-      "issue_cwe": {
-        "id": 400,
-        "link": "https://cwe.mitre.org/data/definitions/400.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Call to requests without timeout",
-      "line_number": 84,
-      "line_range": [
-        84
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b113_request_without_timeout.html",
-      "test_id": "B113",
-      "test_name": "request_without_timeout"
-    },
-    {
-      "code": "143 \t\tsaf_url = \"{}{}\".format(self.base_url, \"/mpesa/stkpush/v1/processrequest\")\n144 \t\tr = requests.post(saf_url, headers=headers, json=payload)\n145 \t\treturn r.json()\n",
-      "col_offset": 6,
-      "end_col_offset": 59,
-      "filename": "./payments/payment_gateways/doctype/mpesa_settings/mpesa_connector.py",
-      "issue_confidence": "LOW",
-      "issue_cwe": {
-        "id": 400,
-        "link": "https://cwe.mitre.org/data/definitions/400.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Call to requests without timeout",
-      "line_number": 144,
-      "line_range": [
-        144
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b113_request_without_timeout.html",
-      "test_id": "B113",
-      "test_name": "request_without_timeout"
-    },
-    {
-      "code": "142 \n143 \tresponse = requests.post(url, data=post_data, headers={\"Content-type\": \"application/json\"}).json()\n144 \tfinalize_request(order_id, response)\n",
-      "col_offset": 12,
-      "end_col_offset": 92,
-      "filename": "./payments/payment_gateways/doctype/paytm_settings/paytm_settings.py",
-      "issue_confidence": "LOW",
-      "issue_cwe": {
-        "id": 400,
-        "link": "https://cwe.mitre.org/data/definitions/400.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Call to requests without timeout",
-      "line_number": 143,
-      "line_range": [
-        143
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b113_request_without_timeout.html",
-      "test_id": "B113",
-      "test_name": "request_without_timeout"
-    },
-    {
-      "code": "2 \tTRANSACTION = \"TRANSACTION\"\n3 \tCARD_TOKEN = \"TOKEN\"\n4 \tDELIVERY_STATUS = \"DELIVERY_STATUS\"\n",
-      "col_offset": 14,
-      "end_col_offset": 21,
-      "filename": "./payments/payment_gateways/paymob/constants.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 259,
-        "link": "https://cwe.mitre.org/data/definitions/259.html"
-      },
-      "issue_severity": "LOW",
-      "issue_text": "Possible hardcoded password: 'TOKEN'",
-      "line_number": 3,
-      "line_range": [
-        3
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b105_hardcoded_password_string.html",
-      "test_id": "B105",
-      "test_name": "hardcoded_password_string"
-    },
-    {
-      "code": "44             # token is unused in the PR flow but kept in template for consistency.\n45             \"token\": \"\",\n46             \"no_cache\": 1,\n47         })\n48         return\n49 \n50     # Webshop flow \u2014 needs a valid cache token.\n51     if not token:\n52         frappe.throw(_(\"Invalid or missing payment token\"), frappe.PermissionError)\n53 \n54     raw = frappe.cache().get_value(f\"momo_pending_{token}\")\n55     if not raw:\n56         frappe.throw(_(\"Payment session expired. Please go back and try again.\"))\n57 \n",
-      "col_offset": 12,
-      "end_col_offset": 19,
-      "filename": "./payments/templates/pages/momo_checkout.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 259,
-        "link": "https://cwe.mitre.org/data/definitions/259.html"
-      },
-      "issue_severity": "LOW",
-      "issue_text": "Possible hardcoded password: ''",
-      "line_number": 45,
-      "line_range": [
-        36,
-        37,
-        38,
-        39,
-        40,
-        41,
-        42,
-        43,
-        44,
-        45,
-        46,
-        47
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/0.0.0/plugins/b105_hardcoded_password_string.html",
-      "test_id": "B105",
-      "test_name": "hardcoded_password_string"
-    }
-  ]
+  "results": []
 }

@@ -44,7 +44,7 @@ def get_context(context):
 				"title": title,
 				"customer_name": pr.party_name or "",
 				# token is unused in the PR flow but kept in template for consistency.
-				"token": "",
+				"token": "",  # nosec B105 -- empty cart token for the PR flow, not a credential
 				"no_cache": 1,
 			}
 		)
