@@ -41,3 +41,16 @@ Merchants using any gateway here can file SAQ A. Card pages lose site-wide scrip
 included, by design. Stripe card payments meet 3-D Secure rules (EU, UK, India, Brazil). Rewriting
 Stripe touches every consuming app's Stripe flow once. PayPal's recurring support uses the legacy NVP
 recurring profiles; moving it to PayPal Subscriptions is a later decision.
+
+## Found in implementation
+
+2026-12-03: Braintree, GoCardless and MoMo load ERPNext's Payment Request from the reference, M-Pesa
+has no payment page (it pushes a prompt from a Payment Request), and Paymob's link needs a Paymob
+order nothing here creates, so none of them can settle another app's own request document.
+Capabilities now also say `pay_link`, `references` (`any` or the doctypes read) and, from `get()`,
+`currencies`; `capabilities.problem(gateway, reference_doctype, currency)` says why a pay link cannot
+work, and billing apps refuse those gateways in their settings and hide Pay buttons. `get()` also
+finds gateways whose Payment Gateway row has no settings doctype (PayPal, Razorpay, Paytm, Asaas).
+Paymob still creates no Payment Gateway row on purpose until its checkout makes an order first.
+The unused MoMo **Enabled** and PayPal/Razorpay **Redirect To** fields are removed; Razorpay's
+`clear()` no longer sets a non-field.

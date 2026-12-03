@@ -14,7 +14,6 @@
   "subscription_key",
   "target_environment",
   "callback_url",
-  "enabled",
   "column_break_1",
   "use_sandbox",
   "supported_currencies",
@@ -62,12 +61,6 @@
    "read_only": 1
   },
   {
-   "default": "1",
-   "fieldname": "enabled",
-   "fieldtype": "Check",
-   "label": "Enabled"
-  },
-  {
    "fieldname": "column_break_1",
    "fieldtype": "Column Break"
   },
@@ -92,7 +85,7 @@
   }
  ],
  "links": [],
- "modified": "2026-04-28 13:15:17.849201",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payment Gateways",
  "name": "MoMo Settings",

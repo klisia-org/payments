@@ -568,7 +568,6 @@ class RazorpaySettings(Document):
 	@frappe.whitelist()
 	def clear(self):
 		self.api_key = self.api_secret = None
-		self.redirect_url = None
 		self.flags.ignore_mandatory = True
 		self.save()
 

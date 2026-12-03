@@ -107,3 +107,42 @@ class TestStripePaymentIntents(IntegrationTestCase):
 		with patch("stripe.PaymentIntent.create", side_effect=decline):
 			result = self.settings.create_request(self.data)
 		self.assertEqual(result, {"status": "Failed", "message": "Your card was declined."})
+
+
+class TestGatewayChoice(IntegrationTestCase):
+	"""Capabilities say which documents and currencies a gateway's pay link can
+	settle, so a consuming app can refuse the ones that cannot work for it."""
+
+	def gateway(self, name, settings=None):
+		if not frappe.db.exists("Payment Gateway", name):
+			frappe.get_doc(
+				{"doctype": "Payment Gateway", "gateway": name, "gateway_settings": settings}
+			).insert(ignore_permissions=True)
+		return name
+
+	def test_a_gateway_without_a_settings_link_is_still_known(self):
+		# create_payment_gateway("PayPal") leaves gateway_settings empty.
+		self.gateway("PayPal")
+		caps = capabilities.get("PayPal")
+		self.assertEqual(caps.card_entry, "redirect")
+		self.assertIn("USD", caps.currencies)
+
+	def test_a_pay_link_needs_a_page_the_reference_and_the_currency(self):
+		braintree = self.gateway("ZZ Braintree", "Braintree Settings")
+		mpesa = self.gateway("ZZ Mpesa", "Mpesa Settings")
+		self.gateway("PayPal")
+		self.assertIsNone(capabilities.problem(braintree, "Payment Request"))
+		self.assertTrue(capabilities.problem(braintree, "ZZ Own Request"))
+		self.assertTrue(capabilities.problem(mpesa, "Payment Request"))
+		self.assertIsNone(capabilities.problem("PayPal", "ZZ Own Request", "USD"))
+		self.assertTrue(capabilities.problem("PayPal", "ZZ Own Request", "ZZZ"))
+		self.assertTrue(capabilities.problem("ZZ Not A Gateway", "Payment Request"))
+
+	def test_settings_carry_only_fields_the_code_reads(self):
+		self.assertFalse(frappe.get_meta("MoMo Settings").has_field("enabled"))
+		self.assertFalse(frappe.get_meta("PayPal Settings").has_field("redirect_to"))
+		settings = frappe.get_single("Razorpay Settings")
+		with patch.object(type(settings), "save"):
+			settings.clear()
+		self.assertNotIn("redirect_url", settings.__dict__)
+		self.assertIsNone(settings.api_key)
