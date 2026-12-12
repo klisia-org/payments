@@ -1,7 +1,7 @@
 # 003 — Stripe payouts and charges, read from Stripe
 
 **Date:** 2026-12-11
-**Status:** Accepted 2026-12-11; implemented 2026-12-11 (uncommitted)
+**Status:** Accepted 2026-12-11; implemented 2026-12-11 (49ff946)
 **Related:** 001 (Unrecorded Payment), 002 §2 (PaymentIntents; no Stripe webhook yet)
 
 ## Context
