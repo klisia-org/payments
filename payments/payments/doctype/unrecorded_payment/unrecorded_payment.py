@@ -32,6 +32,7 @@ class UnrecordedPayment(Document):
 		integration_request: DF.Link | None
 		last_attempt: DF.Datetime | None
 		payment_status: DF.Data | None
+		processor_id: DF.Data | None
 		reference_docname: DF.DynamicLink | None
 		reference_doctype: DF.Link | None
 		resolved_by: DF.Link | None
@@ -44,14 +45,20 @@ class UnrecordedPayment(Document):
 		previous_data = frappe.flags.get("data")
 		frappe.flags.data = frappe._dict(json.loads(self.flags_data)) if self.flags_data else None
 		try:
-			call_reference(
-				self.reference_doctype,
-				self.reference_docname,
-				self.payment_status or "Completed",
-				self.run_as,
-			)
+			if self.is_unknown_charge():
+				if not recheck_charge(self):
+					raise frappe.ValidationError(_("No app on this site recognises this payment."))
+			else:
+				call_reference(
+					self.reference_doctype,
+					self.reference_docname,
+					self.payment_status or "Completed",
+					self.run_as,
+				)
 		except Exception:
-			self.error = frappe.get_traceback()
+			# An unknown charge keeps the description staff need, not a traceback.
+			if not self.is_unknown_charge():
+				self.error = frappe.get_traceback()
 			recorded = False
 		else:
 			self.status = "Resolved"
@@ -91,9 +98,31 @@ class UnrecordedPayment(Document):
 		self.resolved_by = frappe.session.user
 		self.save()
 
+	def is_unknown_charge(self) -> bool:
+		"""The processor took it, and no app here opened a request for it."""
+		return bool(self.processor_id and not self.reference_doctype)
+
 	def notify_staff(self):
 		users = get_users_who_can_read()
 		if not users:
+			return
+
+		if self.is_unknown_charge():
+			enqueue_create_notification(
+				users,
+				{
+					"type": "Alert",
+					"document_type": self.doctype,
+					"document_name": self.name,
+					"subject": _("{0} took a payment that no app on this site recorded").format(
+						self.gateway or _("The gateway")
+					),
+					"email_content": _(
+						"{0} Record it where it belongs and press Retry, or press Mark Resolved "
+						"if it was taken outside this site."
+					).format(self.error or ""),
+				},
+			)
 			return
 
 		enqueue_create_notification(
@@ -111,6 +140,12 @@ class UnrecordedPayment(Document):
 				).format(self.attempts),
 			},
 		)
+
+
+def recheck_charge(doc) -> bool:
+	from payments.payment_gateways.stripe_reconciliation import recheck
+
+	return recheck(doc)
 
 
 def get_users_who_can_read() -> list[str]:
@@ -152,7 +187,7 @@ def retry_unrecorded_payments():
 def grant_roles(*args):
 	"""Give the roles that consuming apps name in `unrecorded_payment_roles` read and
 	write, so their staff are told about Needs Attention and can Retry or Mark
-	Resolved (decisions/001). A role that does not exist yet is granted on the next
+	Resolved (decisions/001), and read on Gateway Payout. A role that does not exist yet is granted on the next
 	migrate."""
 	from frappe.permissions import add_permission, update_permission_property
 
@@ -164,3 +199,6 @@ def grant_roles(*args):
 		):
 			add_permission("Unrecorded Payment", role, 0)
 			update_permission_property("Unrecorded Payment", role, 0, "write", 1)
+		# The same staff see the payouts read from the processor (decisions/003), read only.
+		if not frappe.db.exists("Custom DocPerm", {"parent": "Gateway Payout", "role": role, "permlevel": 0}):
+			add_permission("Gateway Payout", role, 0)

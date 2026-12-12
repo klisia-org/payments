@@ -256,8 +256,13 @@ class StripeSettings(Document):
 
 	def settle(self, intent):
 		if intent.status == "succeeded":
+			if self.already_completed():
+				return {"status": "Completed", "redirect_to": self.success_url()}
 			self.integration_request.db_set("status", "Completed", update_modified=False)
 			self.flags.status_changed_to = "Completed"
+			from payments.payment_gateways.stripe_reconciliation import record_settlement_quietly
+
+			record_settlement_quietly(self.integration_request, intent)
 		elif intent.status == "requires_action":
 			return self.needs_action(intent.client_secret)
 		else:
@@ -266,6 +271,25 @@ class StripeSettings(Document):
 				f"Stripe PaymentIntent {intent.id}: {intent.status}", "Stripe Payment not completed"
 			)
 		return self.finalize_request()
+
+	def already_completed(self) -> bool:
+		"""Lock the request and say whether another path already recorded it. The
+		payer's browser, the webhook and the daily check can all settle the same
+		payment; the lock is held until this transaction ends, so only one of them
+		records it (decisions/003 §2)."""
+		status = frappe.db.get_value(
+			"Integration Request", self.integration_request.name, "status", for_update=True
+		)
+		return status == "Completed"
+
+	@property
+	def webhook_url(self) -> str | None:
+		if not self.gateway_name:
+			return None
+		return get_url(
+			"/api/method/payments.payment_gateways.stripe_reconciliation.webhook?"
+			+ urlencode({"gateway": self.gateway_name})
+		)
 
 	def needs_action(self, client_secret):
 		return {

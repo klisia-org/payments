@@ -68,8 +68,14 @@ def settle_subscription(stripe_settings, subscription):
 	invoice = subscription.latest_invoice
 	intent = invoice.get("payment_intent") if invoice else None
 	if subscription.status == "active":
+		if stripe_settings.already_completed():
+			return {"status": "Completed", "redirect_to": stripe_settings.success_url()}
 		stripe_settings.integration_request.db_set("status", "Completed", update_modified=False)
 		stripe_settings.flags.status_changed_to = "Completed"
+		if intent:
+			from payments.payment_gateways.stripe_reconciliation import record_settlement_quietly
+
+			record_settlement_quietly(stripe_settings.integration_request, intent)
 	elif subscription.status == "incomplete" and intent and intent.status == "requires_action":
 		return stripe_settings.needs_action(intent.client_secret)
 	else:

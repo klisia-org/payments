@@ -125,6 +125,9 @@ scheduler_events = {
 		"payments.payment_gateways.doctype.momo_settings.momo_settings.poll_pending_transactions",
 		"payments.payments.doctype.unrecorded_payment.unrecorded_payment.retry_unrecorded_payments",
 	],
+	"daily": [
+		"payments.payment_gateways.stripe_reconciliation.daily",
+	],
 }
 
 # Testing

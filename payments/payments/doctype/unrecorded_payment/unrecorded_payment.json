@@ -2,13 +2,14 @@
  "actions": [],
  "autoname": "UNREC-.#####",
  "creation": "2026-09-30 12:00:00.000000",
- "description": "A payment the gateway confirmed but this site could not record. It is retried every hour, three times, before staff are told.",
+ "description": "A payment the gateway confirmed but this site could not record. It is retried every hour, three times, before staff are told. A payment the processor took that no app here recorded goes to staff at once.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "status",
   "gateway",
   "integration_request",
+  "processor_id",
   "column_break_ref",
   "reference_doctype",
   "reference_docname",
@@ -48,6 +49,14 @@
    "label": "Integration Request",
    "options": "Integration Request",
    "read_only": 1
+  },
+  {
+   "fieldname": "processor_id",
+   "fieldtype": "Data",
+   "label": "Processor ID",
+   "read_only": 1,
+   "search_index": 1,
+   "description": "The payment's id at the processor, for a payment the processor took that no app on this site recorded."
   },
   {
    "fieldname": "column_break_ref",
@@ -135,7 +144,7 @@
  "in_create": 1,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-09-30 12:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payments",
  "name": "Unrecorded Payment",

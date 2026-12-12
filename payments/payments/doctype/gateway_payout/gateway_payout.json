@@ -1,0 +1,198 @@
+{
+ "actions": [],
+ "autoname": "field:payout_id",
+ "creation": "2026-12-11 12:00:00.000000",
+ "description": "A payout the processor sent to the bank, read from the processor. An app that keeps the books books it once, as a transfer from the processor's balance to the bank.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-11 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Payments",
+ "name": "Gateway Payout",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  }
+ ],
+ "sort_field": "arrival_date",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "payout_id",
+ "track_changes": 1,
+ "field_order": [
+  "gateway",
+  "payout_id",
+  "status",
+  "automatic",
+  "column_break_amount",
+  "amount",
+  "currency",
+  "arrival_date",
+  "created_at_processor",
+  "fees_section",
+  "period_start",
+  "fee_total",
+  "column_break_fees",
+  "adjustment_total",
+  "booking_section",
+  "booked_by",
+  "booking_reference",
+  "column_break_booking",
+  "booked_on",
+  "reconciled_on",
+  "transactions_section",
+  "transactions"
+ ],
+ "fields": [
+  {
+   "fieldname": "gateway",
+   "fieldtype": "Data",
+   "label": "Payment Gateway",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "payout_id",
+   "fieldtype": "Data",
+   "label": "Payout ID",
+   "unique": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "label": "Status at the Processor",
+   "read_only": 1
+  },
+  {
+   "fieldname": "automatic",
+   "fieldtype": "Check",
+   "label": "Automatic",
+   "description": "The processor listed what this payout held.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_amount",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount Paid",
+   "options": "currency",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "arrival_date",
+   "fieldtype": "Date",
+   "label": "Arrival Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "created_at_processor",
+   "fieldtype": "Datetime",
+   "label": "Created at the Processor",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fees_section",
+   "fieldtype": "Section Break",
+   "label": "Fees Since the Previous Payout",
+   "description": "Everything the processor took between the previous payout and this one. Booked once, with this payout."
+  },
+  {
+   "fieldname": "period_start",
+   "fieldtype": "Datetime",
+   "label": "Period Start",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fee_total",
+   "fieldtype": "Currency",
+   "label": "Fees on Payments",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_fees",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "adjustment_total",
+   "fieldtype": "Currency",
+   "label": "Processor Fees and Adjustments",
+   "options": "currency",
+   "description": "Charges of the processor's own, disputes and other adjustments; negative when money came back.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "booking_section",
+   "fieldtype": "Section Break",
+   "label": "Booking"
+  },
+  {
+   "fieldname": "booked_by",
+   "fieldtype": "Data",
+   "label": "Booked By",
+   "in_standard_filter": 1,
+   "description": "The app that booked this payout.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "booking_reference",
+   "fieldtype": "Data",
+   "label": "Booking Reference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_booking",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "booked_on",
+   "fieldtype": "Datetime",
+   "label": "Booked On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reconciled_on",
+   "fieldtype": "Date",
+   "label": "Reconciled On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transactions_section",
+   "fieldtype": "Section Break",
+   "label": "Transactions"
+  },
+  {
+   "fieldname": "transactions",
+   "fieldtype": "Table",
+   "label": "Transactions",
+   "options": "Gateway Payout Transaction",
+   "read_only": 1
+  }
+ ]
+}
